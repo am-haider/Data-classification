@@ -30,7 +30,7 @@ The classic Iris dataset (150 flowers, loaded with
 ## How to run
 
 ```bash
-pip install -r requirment.txt
+pip install -r requirements.txt
 python Data_classification.py
 ```
 
