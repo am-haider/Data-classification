@@ -1,67 +1,64 @@
-
 # PROJECT 2: DATA CLASSIFICATION USING AI
+"""Classify iris flowers into species with k-nearest neighbours (KNN)."""
 
-# Import Libraries
-import pandas as pd
 import numpy as np
-
+import pandas as pd
 from sklearn.datasets import load_iris
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.metrics import (accuracy_score,classification_report,confusion_matrix)
+from sklearn.preprocessing import StandardScaler
 
-# Step 1: Load Dataset
-iris = load_iris()
 
-X = iris.data
-y = iris.target
+def train_model(n_neighbors=5, test_size=0.2, random_state=42):
+    """Train a KNN classifier on the Iris dataset.
 
-# Create DataFrame (Optional)
-df = pd.DataFrame(X, columns=iris.feature_names)
-df["Species"] = y
+    Returns (model, scaler, iris, X_test, y_test), where X_test is already
+    scaled with the returned scaler.
+    """
+    iris = load_iris()
+    X, y = iris.data, iris.target
 
-print("First Five Rows:\n")
-print(df.head())
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state, stratify=y
+    )
 
-# Step 2: Train-Test Split
+    scaler = StandardScaler()
+    X_train = scaler.fit_transform(X_train)
+    X_test = scaler.transform(X_test)
 
-X_train, X_test, y_train, y_test = train_test_split(X,y,test_size=0.2,random_state=42,stratify=y)
+    model = KNeighborsClassifier(n_neighbors=n_neighbors)
+    model.fit(X_train, y_train)
 
-print("\nTraining Samples:", len(X_train))
-print("Testing Samples :", len(X_test))
+    return model, scaler, iris, X_test, y_test
 
-# Step 3: Feature Scaling
 
-scaler = StandardScaler()
+def predict_species(model, scaler, iris, measurements):
+    """Predict the species name for one flower's four measurements (cm)."""
+    flower = scaler.transform(np.array([measurements], dtype=float))
+    return iris.target_names[model.predict(flower)[0]]
 
-X_train = scaler.fit_transform(X_train)
-X_test = scaler.transform(X_test)
 
-# Step 4: Train KNN Model
+def main():
+    iris = load_iris()
+    df = pd.DataFrame(iris.data, columns=iris.feature_names)
+    df["Species"] = iris.target
+    print("First Five Rows:\n")
+    print(df.head())
 
-model = KNeighborsClassifier(n_neighbors=5)
+    model, scaler, iris, X_test, y_test = train_model()
+    print("\nTraining Samples:", len(iris.data) - len(X_test))
+    print("Testing Samples :", len(X_test))
 
-model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    print("\nAccuracy:", accuracy_score(y_test, y_pred))
+    print("\nConfusion Matrix:")
+    print(confusion_matrix(y_test, y_pred))
+    print("\nClassification Report:")
+    print(classification_report(y_test, y_pred, target_names=iris.target_names))
 
-# Step 5: Prediction
-y_pred = model.predict(X_test)
+    print("\nPredicted Class:", predict_species(model, scaler, iris, [5.1, 3.5, 1.4, 0.2]))
 
-# Step 6: Evaluation
-print("\nAccuracy:", accuracy_score(y_test, y_pred))
 
-print("\nConfusion Matrix:")
-print(confusion_matrix(y_test, y_pred))
-
-print("\nClassification Report:")
-print(classification_report(y_test,y_pred,target_names=iris.target_names))
-
-# Step 7: Predict New Flower
-
-new_flower = np.array([[5.1, 3.5, 1.4, 0.2]])
-
-new_flower = scaler.transform(new_flower)
-
-prediction = model.predict(new_flower)
-
-print("\nPredicted Class:", iris.target_names[prediction[0]])
+if __name__ == "__main__":
+    main()
